@@ -196,5 +196,6 @@ MODAL EDITAR MESA
 
 <?php
 require_once __DIR__ . "/parciales/modal-ver-atencion-mesa.php";
+require_once __DIR__ . "/parciales/modal-cobrar-cuenta.php";
 ControladorMesas::ctrEliminarMesa();
 ?>

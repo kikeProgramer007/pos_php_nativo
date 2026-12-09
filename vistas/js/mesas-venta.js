@@ -162,10 +162,12 @@ SELECTOR DE MESAS EN VENDER
 					swal({
 						type: "success",
 						title: "Mesa liberada",
-						text: resp.mensaje || (nombre + " quedó disponible.")
+						text: resp.mensaje || (nombre + " quedó disponible."),
+						timer: 1600,
+						showConfirmButton: false
 					});
-					limpiarSeleccionMesa();
-					cargarMesasSelector();
+					// Solo offcanvas; no location.reload (el ticket de crear-venta se mantiene).
+					alLiberarMesaEnVenta();
 				},
 				error: function () {
 					$("#btnLiberarMesaSelector").prop("disabled", false);
@@ -221,10 +223,25 @@ SELECTOR DE MESAS EN VENDER
 							return;
 						}
 						var ventaPend = primeraVentaPendiente(detalle.ventas);
-						window.location = ventaPend
-							? urlVerVentaPendiente(ventaPend, idMesa)
-							: "index.php?ruta=ventas&estadoPago=PENDIENTE&idMesa=" +
-							  encodeURIComponent(idMesa);
+						if (!ventaPend || typeof window.abrirModalCobrarCuenta !== "function") {
+							swal({
+								type: "warning",
+								title: "Cobrar",
+								text: "No se pudo abrir el cobro en esta pantalla."
+							});
+							return;
+						}
+						window.abrirModalCobrarCuenta({
+							idVenta: ventaPend.id,
+							total: ventaPend.total,
+							codigo: ventaPend.codigo,
+							idMesa: idMesa,
+							etiquetaLiberar: "LIBERAR " + nombre,
+							forzarLiberar: true,
+							onSuccess: function () {
+								alLiberarMesaEnVenta();
+							}
+						});
 					});
 					return;
 				}
@@ -1076,13 +1093,6 @@ SELECTOR DE MESAS EN VENDER
 		liberarMesaDesdeSelector();
 	});
 
-	if (window.MesaVerAtencion) {
-		window.MesaVerAtencion.onLiberada = function () {
-			limpiarSeleccionMesa();
-			cargarMesasSelector();
-		};
-	}
-
 	$("#btnConfirmarSelectorMesa").on("click", function () {
 		confirmarSeleccion(false);
 	});
@@ -1097,7 +1107,18 @@ SELECTOR DE MESAS EN VENDER
 			.tooltip({ container: "body", trigger: "hover" });
 	}
 
+	/** Tras liberar: solo refrescar offcanvas; no recargar crear-venta (conserva productos). */
+	function alLiberarMesaEnVenta() {
+		limpiarSeleccionMesa();
+		actualizarAccionesMesaOcupada();
+		cargarMesasSelector();
+	}
+
 	$(document).ready(function () {
+		// Después de mesas.js (ready) para que no pise con location.reload.
+		if (window.MesaVerAtencion) {
+			window.MesaVerAtencion.onLiberada = alLiberarMesaEnVenta;
+		}
 		actualizarVisibilidadSelector();
 		actualizarBotonConfirmar();
 		initTooltipsMesas();

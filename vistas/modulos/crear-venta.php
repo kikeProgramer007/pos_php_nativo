@@ -1314,9 +1314,13 @@ $cobrarDespuesActiva = ModeloEmpresa::mdlFuncionActiva("venta.cobrar_despues");
 
   .selector-mesa-venta .btn-seleccionar-mesa {
     height: 30px;
-    padding: 3px 10px;
+    padding: 0 10px;
     font-size: 12px;
-    line-height: 1.4;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
   }
 
   .selector-mesa-resumen {
@@ -2894,7 +2898,7 @@ $cobrarDespuesActiva = ModeloEmpresa::mdlFuncionActiva("venta.cobrar_despues");
                         <select class="form-control input-sm text-uppercase text-bold" id="idTipoImpresion" name="idTipoImpresion">
                           <option value="1">CAJA Y COCINA</option>
                           <option value="2">CAJA (TICKET)</option>
-                          <option value="5" selected>CAJA (TICKET + COMANDA)</option>
+                          <option value="5"selected>CAJA (TICKET + COMANDA)</option>
                           <option value="3">COCINA</option>
                           <option value="4">NO IMPRIMIR</option>
                         </select>
@@ -3084,6 +3088,7 @@ OFFCANVAS SELECCIONAR MESA
 </aside>
 
 <?php require_once __DIR__ . "/parciales/modal-ver-atencion-mesa.php"; ?>
+<?php require_once __DIR__ . "/parciales/modal-cobrar-cuenta.php"; ?>
 <?php } ?>
 
 <!--=====================================
@@ -3790,24 +3795,52 @@ if (actualizarCuentaBtn) {
 
 function htmlOpcionesPreferenciasProducto() {
   return `
-    <option value="1">Sin fideo ❌</option>
-    <option value="2">Sin arroz ❌</option>
-    <option value="3">Sin papas ❌</option>
-    <option value="4">Más arroz ✅</option>
-    <option value="5">Más fideo ✅</option>
-    <option value="6">Más papas ✅</option>
-    <option value="7">Solo papas</option>
-    <option value="8">Solo arroz</option>
-    <option value="9">Solo fideo </option>
-    <option value="10">Poco arroz</option>
-    <option value="11">Poco fideo</option>
-    <option value="12">Poca papas</option>
-    <option value="13">Bien fría</option>
-    <option value="14">Natural</option>
-    <option value="15">Con hielo</option>
-    <option value="16">Poco hielo</option>
-    <option value="17">Extra hielo</option>
-    <option value="18">Sin hielo</option>`;
+    <option value="1">Bien cocido </option>
+    <option value="2">Tres cuartos </option>
+    <option value="3">Término medio </option>
+    <option value="4">Medio rojo 🥩</option>
+    <option value="5">Rojo (Inglés) </option>
+    <option value="6">Sin yuca ❌</option>
+    <option value="7">Sin arroz ❌</option>
+    <option value="8">Sin ensalada ❌</option>
+    <option value="9">Sin chorizo ❌</option>
+    <option value="10">Sin Cordon Blue ❌</option>
+    <option value="11">Sin papas fritas ❌</option>
+    <option value="12">Sin arroz con queso ❌</option>
+    <option value="13">Más yuca ✅</option>
+    <option value="14">Más arroz ✅</option>
+    <option value="15">Más ensalada ✅</option>
+    <option value="16">Más chorizo ✅</option>
+    <option value="17">Más Cordon Blue ✅</option>
+    <option value="18">Más papas fritas ✅</option>
+    <option value="19">Más arroz con queso ✅</option>
+    <option value="20">Solo yuca</option>
+    <option value="21">Solo arroz</option>
+    <option value="22">Solo ensalada</option>
+    <option value="23">Solo papas fritas</option>
+    <option value="24">Solo chorizo</option>
+    <option value="25">Poca yuca</option>
+    <option value="26">Poco arroz</option>
+    <option value="27">Poca ensalada</option>
+    <option value="28">Pocas papas fritas</option>
+    <option value="29">Poco chorizo</option>
+    <option value="30">Salsa aparte</option>
+    <option value="31">Ají aparte 🌶️</option>
+    <option value="32">Sin sal</option>
+    <option value="33">Poca sal</option>
+    <option value="34">Bien sazonado</option>
+    <option value="35">Bien fría</option>
+    <option value="36">Natural</option>
+    <option value="37">Con hielo</option>
+    <option value="38">Sin hielo</option>
+    <option value="39">Poco hielo</option>
+    <option value="40">Extra hielo</option>
+    <option value="41">Sin azúcar</option>
+    <option value="42">Poco azúcar</option>
+    <option value="43">Extra azúcar</option>
+    <option value="44">Sin pulpa</option>
+    <option value="45">Con pulpa</option>
+    <option value="46">Poca pulpa</option>`;
 }
 
 function htmlNotasProductoLinea() {

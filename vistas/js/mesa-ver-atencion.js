@@ -14,6 +14,7 @@ VER ATENCIÓN EN MESA (modal compartido)
 	var idMesaVerActual = null;
 	var nombreMesaVerActual = "";
 	var capacidadMesaVerActual = null;
+	var ventaSeleccionadaVer = null;
 
 	function escapeHtml(str) {
 		return String(str == null ? "" : str)
@@ -74,11 +75,52 @@ VER ATENCIÓN EN MESA (modal compartido)
 		$("#iframeTicketVerMesa").attr("src", "about:blank");
 	}
 
+	function etiquetaLiberarMesa(nombre) {
+		var n = nombre || nombreMesaVerActual || "mesa";
+		return "LIBERAR " + n;
+	}
+
+	/** Cobrar pendiente en la misma pantalla (modal), con Liberar bloqueado. */
+	function abrirCobrarPendienteEnPantalla(venta, idMesa, nombreMesa) {
+		if (!venta || !venta.id) {
+			return false;
+		}
+		if (typeof window.abrirModalCobrarCuenta !== "function" || !$("#modalCobrarCuenta").length) {
+			swal({
+				type: "warning",
+				title: "Cobrar",
+				text: "No está disponible el cobro en esta pantalla."
+			});
+			return false;
+		}
+		var mesaId = Number(idMesa || idMesaVerActual || venta.id_mesa || 0);
+		var nombre = nombreMesa || nombreMesaVerActual || "Mesa";
+		return window.abrirModalCobrarCuenta({
+			idVenta: venta.id,
+			total: venta.total,
+			codigo: venta.codigo,
+			idMesa: mesaId,
+			etiquetaLiberar: etiquetaLiberarMesa(nombre),
+			forzarLiberar: true,
+			onSuccess: function () {
+				if (typeof window.MesaVerAtencion.onLiberada === "function") {
+					window.MesaVerAtencion.onLiberada();
+				} else if (
+					/[?&]ruta=mesas(?:&|$)/.test(window.location.search) ||
+					/\/mesas\/?$/.test(window.location.pathname)
+				) {
+					window.location.reload();
+				}
+			}
+		});
+	}
+
 	function renderPedidoDetalle(venta) {
+		ventaSeleccionadaVer = venta || null;
 		var $card = $("#pedidoDetalleVerMesa");
 		if (!venta) {
 			$card.html('<div style="padding:16px;" class="text-muted">Sin pedidos en esta atención.</div>');
-			$("#btnCobrarVerMesa").hide().attr("href", "#");
+			$("#btnCobrarVerMesa").hide();
 			return;
 		}
 
@@ -147,11 +189,10 @@ VER ATENCIÓN EN MESA (modal compartido)
 
 		if (estado === "PENDIENTE") {
 			$("#btnCobrarVerMesa")
-				.attr("href", urlVerVentaPendiente(venta, idMesaVerActual))
-				.attr("title", "Ver esta cuenta pendiente en Administrar ventas")
+				.attr("title", "Cobrar esta cuenta y liberar la mesa sin salir de la pantalla")
 				.show();
 		} else {
-			$("#btnCobrarVerMesa").hide().attr("href", "#");
+			$("#btnCobrarVerMesa").hide();
 		}
 	}
 
@@ -254,7 +295,9 @@ VER ATENCIÓN EN MESA (modal compartido)
 					swal({
 						type: "success",
 						title: "Mesa liberada",
-						text: resp.mensaje || (nombre + " quedó disponible.")
+						text: resp.mensaje || (nombre + " quedó disponible."),
+						timer: 1600,
+						showConfirmButton: false
 					}).then(function () {
 						if (typeof window.MesaVerAtencion.onLiberada === "function") {
 							window.MesaVerAtencion.onLiberada();
@@ -275,12 +318,13 @@ VER ATENCIÓN EN MESA (modal compartido)
 		});
 	}
 
-	function liberarMesaDesdeModal() {
-		var idMesa = idMesaVerActual;
+	/** Como en pollos360: no depender de idMesaVerActual tras cerrar el modal (hidden lo limpia). */
+	function liberarMesaDesdeModal(idMesa, nombre) {
+		idMesa = Number(idMesa) || 0;
 		if (!idMesa) {
 			return;
 		}
-		var nombre = nombreMesaVerActual || "mesa";
+		nombre = nombre || "mesa";
 
 		var datosDetalle = new FormData();
 		datosDetalle.append("detalleAtencionMesa", idMesa);
@@ -296,6 +340,14 @@ VER ATENCIÓN EN MESA (modal compartido)
 			dataType: "json",
 			success: function (detalle) {
 				$("#btnLiberarDesdeVerMesa").prop("disabled", false);
+				if (detalle && detalle.ok === false) {
+					swal({
+						type: "error",
+						title: "No se liberó",
+						text: detalle.mensaje || "No autorizado o sin atención."
+					});
+					return;
+				}
 				if (detalle && detalle.ok && detalle.tiene_deuda) {
 					swal({
 						type: "warning",
@@ -316,10 +368,10 @@ VER ATENCIÓN EN MESA (modal compartido)
 							return;
 						}
 						var ventaPend = primeraVentaPendiente(detalle.ventas);
-						window.location = ventaPend
-							? urlVerVentaPendiente(ventaPend, idMesa)
-							: "index.php?ruta=ventas&estadoPago=PENDIENTE&idMesa=" +
-							  encodeURIComponent(idMesa);
+						if (!ventaPend) {
+							return;
+						}
+						abrirCobrarPendienteEnPantalla(ventaPend, idMesa, nombre);
 					});
 					return;
 				}
@@ -460,15 +512,32 @@ VER ATENCIÓN EN MESA (modal compartido)
 		idMesaVerActual = null;
 		nombreMesaVerActual = "";
 		capacidadMesaVerActual = null;
+		ventaSeleccionadaVer = null;
 		$("#btnLiberarDesdeVerMesa").removeClass("mesa-accion-resaltar");
 	});
 
 	$("#btnLiberarDesdeVerMesa").on("click", function () {
-		if (!idMesaVerActual) {
+		// Capturar antes del hide: el handler hidden limpia idMesaVerActual.
+		var idMesa = idMesaVerActual;
+		var nombre = nombreMesaVerActual || "mesa";
+		if (!idMesa) {
 			return;
 		}
 		$("#modalVerAtencionMesaVenta").one("hidden.bs.modal", function () {
-			liberarMesaDesdeModal();
+			liberarMesaDesdeModal(idMesa, nombre);
+		});
+		$("#modalVerAtencionMesaVenta").modal("hide");
+	});
+
+	$("#btnCobrarVerMesa").on("click", function () {
+		var venta = ventaSeleccionadaVer;
+		var idMesa = idMesaVerActual;
+		var nombre = nombreMesaVerActual || "mesa";
+		if (!venta || !venta.id) {
+			return;
+		}
+		$("#modalVerAtencionMesaVenta").one("hidden.bs.modal", function () {
+			abrirCobrarPendienteEnPantalla(venta, idMesa, nombre);
 		});
 		$("#modalVerAtencionMesaVenta").modal("hide");
 	});

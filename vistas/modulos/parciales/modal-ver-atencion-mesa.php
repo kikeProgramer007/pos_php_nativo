@@ -361,9 +361,9 @@
           <i class="fa fa-times"></i> Cerrar
         </button>
         <div class="modal-footer-right">
-          <a href="#" class="btn btn-primary" id="btnCobrarVerMesa" style="display:none;">
-            <i class="fa fa-money"></i> Cobrar
-          </a>
+          <button type="button" class="btn btn-primary" id="btnCobrarVerMesa" style="display:none;">
+            <i class="fa fa-money"></i> Cobrar y liberar mesa
+          </button>
           <button type="button" class="btn btn-success" id="btnLiberarDesdeVerMesa">
             <i class="fa fa-check-circle"></i> Liberar mesa
           </button>

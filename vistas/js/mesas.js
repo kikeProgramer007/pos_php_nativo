@@ -17,11 +17,19 @@ $(".tablas").on("click", ".btnVerAtencionMesa", function () {
 });
 
 $(function () {
-	if (window.MesaVerAtencion) {
-		window.MesaVerAtencion.onLiberada = function () {
-			window.location.reload();
-		};
+	// Solo en módulo Mesas: recargar listado. En crear-venta NO (pierde el ticket).
+	if (!window.MesaVerAtencion) {
+		return;
 	}
+	var enModuloMesas =
+		/[?&]ruta=mesas(?:&|$)/.test(window.location.search) ||
+		/\/mesas\/?$/.test(window.location.pathname);
+	if (!enModuloMesas) {
+		return;
+	}
+	window.MesaVerAtencion.onLiberada = function () {
+		window.location.reload();
+	};
 });
 
 /*=============================================

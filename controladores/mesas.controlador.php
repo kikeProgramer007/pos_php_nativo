@@ -249,9 +249,11 @@ class ControladorMesas
 	/** Liberación desde selector / Ver mesa / admin Mesas. No libera si hay deuda pendiente. */
 	static public function ctrLiberarMesaDesdeSelectorAjax()
 	{
+		// Crear-venta: puedeOperarMesaEnVenta(). Módulo Mesas: mesas.editar o ver_atencion (Ver → Liberar).
 		$puede =
 			self::puedeOperarMesaEnVenta() ||
-			Permisos::tiene("mesas.editar");
+			Permisos::tiene("mesas.editar") ||
+			Permisos::tiene("mesas.ver_atencion");
 		if (!$puede) {
 			echo json_encode(array("ok" => false, "mensaje" => "No autorizado o Gestión de mesas desactivada."));
 			return;

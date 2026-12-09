@@ -1659,33 +1659,84 @@ function calcularCambioCobro() {
     $("#nuevoCambioEfectivoCobro").val(cambio > 0 ? cambio.toFixed(2) : "0.00");
 }
 
-$(".tablas").on("click", ".btnCobrarCuenta", function() {
-    $("#idVentaCobrar").val($(this).attr("idVenta"));
-    $("#totalVentaCobro").val($(this).attr("totalVenta"));
-    $("#ticketCobrar").val($(this).attr("codigoVenta"));
-    $("#nuevoValorEfectivoCobro").val($(this).attr("totalVenta"));
+/**
+ * Abre modal Cobrar cuenta.
+ * opts: { idVenta, total, codigo, idMesa, etiquetaLiberar, forzarLiberar, onSuccess }
+ * forzarLiberar: check Liberar marcado y bloqueado (cobrar+liberar desde crear-venta / Ver mesa).
+ */
+window.abrirModalCobrarCuenta = function (opts) {
+    opts = opts || {};
+    if (!$("#modalCobrarCuenta").length) {
+        return false;
+    }
+    var idVenta = opts.idVenta || "";
+    var total = opts.total != null ? opts.total : "";
+    var codigo = opts.codigo != null ? String(opts.codigo) : "";
+    var ticket = codigo.replace(/^0+/, "") || codigo;
+    var idMesa = Number(opts.idMesa || 0);
+    var etiqueta = opts.etiquetaLiberar || (idMesa > 0 ? "LIBERAR Mesa" : "");
+    var forzar = !!opts.forzarLiberar;
+    var nombreMesa = opts.nombreMesa || "";
+    if (!nombreMesa && etiqueta) {
+        nombreMesa = String(etiqueta).replace(/^LIBERAR\s+/i, "").trim();
+    }
+
+    $("#idVentaCobrar").val(idVenta);
+    $("#totalVentaCobro").val(total);
+    $("#ticketCobrar").val(ticket);
+    $("#idMesaCobrar").val(idMesa > 0 ? idMesa : "");
+    $("#nuevoValorEfectivoCobro").val(total);
     $("#nuevoValorQRCobro").val("0");
     $("#tipoPagoCobro").val("1");
-    var idMesa = Number($(this).attr("idMesa") || 0);
-    var etiquetaLiberar = $(this).attr("etiquetaLiberarMesa") || "";
-    if (idMesa > 0 && etiquetaLiberar) {
-        $("#lblLiberarMesaCobro").text(etiquetaLiberar);
-        $("#chkLiberarMesaCobro").prop("checked", true);
+    $("#forzarLiberarMesaCobro").val(forzar ? "1" : "0");
+    window._cobrarCuentaOnSuccess = typeof opts.onSuccess === "function" ? opts.onSuccess : null;
+
+    if (nombreMesa) {
+        $("#tituloModalCobrarCuenta").text("Cobrar cuenta de la " + nombreMesa);
+    } else {
+        $("#tituloModalCobrarCuenta").text("Cobrar cuenta");
+    }
+
+    var $chk = $("#chkLiberarMesaCobro");
+    var $tip = $("#lblWrapLiberarMesaCobro");
+    if (idMesa > 0 && etiqueta) {
+        $("#lblLiberarMesaCobro").text(etiqueta);
+        $chk.prop("checked", true);
+        $chk.prop("disabled", forzar);
         $("#grupoLiberarMesaCobro").show();
-        if (typeof $.fn.tooltip === "function") {
-            var $tipLiberar = $("#grupoLiberarMesaCobro label[data-toggle='tooltip']");
-            if ($tipLiberar.data("bs.tooltip")) {
-                $tipLiberar.tooltip("destroy");
+        if ($tip.length) {
+            var tipText = forzar
+                ? "Obligatorio: al cobrar se liberará la mesa (no se puede desmarcar)."
+                : "Al cobrar, deja la mesa libre si ya no quedan cuentas pendientes. Desmarque si el cliente sigue en la mesa.";
+            $tip.attr("title", tipText).attr("data-original-title", tipText);
+            $tip.css("cursor", forzar ? "default" : "pointer");
+            if (typeof $.fn.tooltip === "function") {
+                if ($tip.data("bs.tooltip")) {
+                    $tip.tooltip("destroy");
+                }
+                $tip.tooltip({ container: "body", trigger: "hover" });
             }
-            $tipLiberar.tooltip({ container: "body", trigger: "hover" });
         }
     } else {
-        $("#chkLiberarMesaCobro").prop("checked", false);
+        $chk.prop("checked", false).prop("disabled", false);
         $("#grupoLiberarMesaCobro").hide();
     }
+
     actualizarCamposCobro();
     calcularCambioCobro();
     $("#modalCobrarCuenta").modal("show");
+    return true;
+};
+
+$(".tablas").on("click", ".btnCobrarCuenta", function() {
+    window.abrirModalCobrarCuenta({
+        idVenta: $(this).attr("idVenta"),
+        total: $(this).attr("totalVenta"),
+        codigo: $(this).attr("codigoVenta"),
+        idMesa: Number($(this).attr("idMesa") || 0),
+        etiquetaLiberar: $(this).attr("etiquetaLiberarMesa") || "",
+        forzarLiberar: false
+    });
 });
 
 $(".tablas").on("click", ".btnCobrarCajaCerrada", function() {
@@ -1783,10 +1834,10 @@ $("#btnConfirmarCobro").on("click", function() {
   formData.append("nuevoValorEfectivoCobro", efectivo);
   formData.append("nuevoValorQRCobro", qr);
   formData.append("nuevoCambioEfectivoCobro", $("#nuevoCambioEfectivoCobro").val());
-  formData.append(
-    "liberarMesaCobro",
-    $("#grupoLiberarMesaCobro").is(":visible") && $("#chkLiberarMesaCobro").is(":checked") ? "1" : "0"
-  );
+  var liberarMesa =
+    $("#forzarLiberarMesaCobro").val() === "1" ||
+    ($("#grupoLiberarMesaCobro").is(":visible") && $("#chkLiberarMesaCobro").is(":checked"));
+  formData.append("liberarMesaCobro", liberarMesa ? "1" : "0");
 
   $("#btnConfirmarCobro").prop("disabled", true);
 
@@ -1801,12 +1852,25 @@ $("#btnConfirmarCobro").on("click", function() {
       $("#btnConfirmarCobro").prop("disabled", false);
       if (respuesta.status === "ok") {
         $("#modalCobrarCuenta").modal("hide");
+        $("#chkLiberarMesaCobro").prop("disabled", false);
+        $("#forzarLiberarMesaCobro").val("0");
+        var onSuccessCb = window._cobrarCuentaOnSuccess;
+        window._cobrarCuentaOnSuccess = null;
         swal({
           type: "success",
           title: respuesta.mensaje,
           showConfirmButton: true,
           confirmButtonText: "Cerrar"
         }).then(function() {
+          if (typeof onSuccessCb === "function") {
+            onSuccessCb(respuesta);
+            return;
+          }
+          if (typeof window.MesaVerAtencion !== "undefined" &&
+              typeof window.MesaVerAtencion.onLiberada === "function" &&
+              liberarMesa) {
+            window.MesaVerAtencion.onLiberada();
+          }
           if ($.fn.DataTable.isDataTable('.tablaVentasRealizadas')) {
             $('.tablaVentasRealizadas').DataTable().ajax.reload();
           }

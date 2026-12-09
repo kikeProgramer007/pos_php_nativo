@@ -117,7 +117,8 @@ class reporteTopProductosMasVendidos
         $pdf->AddPage();
 
         $pageW = $pdf->getPageWidth();
-        $margenDer = $pdf->rMargin;
+        $margins = $pdf->getMargins();
+        $margenDer = isset($margins["right"]) ? floatval($margins["right"]) : 6;
         empresaPdfDibujarLogo($pdf, $pageW - $margenDer - 26, 5, 26, 16);
 
         $pdf->SetFont('helvetica', 'B', 11);
