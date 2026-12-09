@@ -22,8 +22,8 @@ class reporteProductoFaltante
 
 
     public $idUsuario;
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet ";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     public function generarPdfProductoFaltante()
     {
@@ -51,7 +51,7 @@ class reporteProductoFaltante
         $pdf->Cell(0, 5, utf8_decode('Reporte De Producto Faltantes'), 0, 1, 'C');
         
         // Logo
-        $pdf->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($pdf, 90, 25, 30, 20);
         
         // Espacio después de la imagen
         $pdf->Ln(10);

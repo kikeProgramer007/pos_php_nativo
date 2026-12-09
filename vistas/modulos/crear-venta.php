@@ -1478,16 +1478,41 @@ $cobrarDespuesActiva = ModeloEmpresa::mdlFuncionActiva("venta.cobrar_despues");
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
-    min-height: 28px;
+    min-height: 42px;
   }
 
   .mesa-offcanvas-acciones-ocupada .btn {
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
-    padding: 5px 8px;
+    padding: 10px 14px;
+    line-height: 1.25;
     white-space: nowrap;
+    border-radius: 4px;
+  }
+
+  .mesa-offcanvas-acciones-ocupada .btn .fa {
+    font-size: 15px;
+    margin-right: 2px;
+  }
+
+  /* Solo Liberar parpadea al seleccionar mesa ocupada */
+  @keyframes mesa-accion-pulso {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgba(0, 166, 90, 0.65);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(0, 166, 90, 0);
+      transform: scale(1.06);
+    }
+  }
+
+  #btnLiberarMesaSelector.mesa-accion-resaltar,
+  #btnLiberarDesdeVerMesa.mesa-accion-resaltar {
+    border-width: 2px;
+    animation: mesa-accion-pulso 1s ease-in-out 4;
   }
 
   #modalVerAtencionMesaVenta .modal-dialog {
@@ -3058,74 +3083,7 @@ OFFCANVAS SELECCIONAR MESA
   </div>
 </aside>
 
-<!-- Modal ver atención de mesa (desde selector) -->
-<div id="modalVerAtencionMesaVenta" class="modal fade" role="dialog">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
-        <h4 class="modal-title">Atención de Mesa</h4>
-      </div>
-      <div class="modal-body">
-        <div class="mesa-ver-cabecera">
-          <div class="mesa-ver-cabecera-izq">
-            <div class="mesa-ver-cabecera-ico">
-              <i class="ico-mesa" aria-hidden="true"></i>
-            </div>
-            <div>
-              <h5 id="tituloVerAtencionMesaVenta">Mesa</h5>
-              <div class="mesa-ver-cabecera-meta" id="metaVerAtencionMesaVenta"></div>
-            </div>
-          </div>
-          <span class="mesa-ver-badge-ocupada"><i class="dot"></i> Ocupada</span>
-        </div>
-
-        <div class="mesa-ver-totales">
-          <div class="mesa-ver-total-card total">
-            <span class="lbl"><i class="fa fa-file-text-o"></i> Total consumido</span>
-            <span class="val" id="verMesaTotalConsumido">Bs 0.00</span>
-          </div>
-          <div class="mesa-ver-total-card pagado">
-            <span class="lbl"><i class="fa fa-money"></i> Pagado</span>
-            <span class="val" id="verMesaTotalPagado">Bs 0.00</span>
-          </div>
-          <div class="mesa-ver-total-card pendiente">
-            <span class="lbl"><i class="fa fa-credit-card"></i> Pendiente de pago</span>
-            <span class="val" id="verMesaTotalPendiente">Bs 0.00</span>
-          </div>
-        </div>
-
-        <h5 class="mesa-ver-pedidos-titulo" id="tituloPedidosVerMesa">Pedidos de la atención (0)</h5>
-        <div id="listaTicketsVerMesa" class="mesa-ver-tickets-tabs"></div>
-
-        <div class="mesa-ver-layout">
-          <div class="mesa-ver-col-datos">
-            <div id="pedidoDetalleVerMesa" class="mesa-ver-pedido-card"></div>
-          </div>
-          <div class="mesa-ver-col-ticket">
-            <div class="mesa-ver-ticket-frame-wrap">
-              <iframe id="iframeTicketVerMesa" title="Vista del ticket" src="about:blank"></iframe>
-              <div id="cargandoTicketVerMesa" class="mesa-ver-ticket-loading">Cargando ticket...</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-default" data-dismiss="modal">
-          <i class="fa fa-times"></i> Cerrar
-        </button>
-        <div class="modal-footer-right">
-          <a href="#" class="btn btn-primary" id="btnCobrarVerMesa" style="display:none;">
-            <i class="fa fa-money"></i> Cobrar
-          </a>
-          <button type="button" class="btn btn-success" id="btnLiberarDesdeVerMesa">
-            <i class="fa fa-check-circle"></i> Liberar mesa
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+<?php require_once __DIR__ . "/parciales/modal-ver-atencion-mesa.php"; ?>
 <?php } ?>
 
 <!--=====================================

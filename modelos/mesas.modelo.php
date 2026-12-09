@@ -345,6 +345,23 @@ class ModeloMesas
 		}
 
 		if ($mesa["estado"] === "disponible") {
+			// Defensa: no abrir otra atención si quedó huérfana (disponible + abierta).
+			$yaAbierta = self::mdlAtencionAbiertaPorMesa($idMesa, $pdo);
+			if ($yaAbierta) {
+				return array(
+					"ok" => false,
+					"mensaje" => "La mesa tiene una atención abierta. Use Liberar antes de vender en ella."
+				);
+			}
+			foreach ($idsExtra as $idExtra) {
+				$extraAbierta = self::mdlAtencionAbiertaPorMesa($idExtra, $pdo);
+				if ($extraAbierta) {
+					return array(
+						"ok" => false,
+						"mensaje" => "Una mesa unida tiene atención abierta. Libérela antes de unirla."
+					);
+				}
+			}
 			$stmtIns = $pdo->prepare(
 				"INSERT INTO atencion_mesa
 				 (id_mesa, ids_mesas_extra, cantidad_personas, estado, id_usuario_apertura)
@@ -442,18 +459,20 @@ class ModeloMesas
 			if (!$mesa) {
 				throw new Exception("La mesa no existe.");
 			}
-			if ($mesa["estado"] !== "ocupada") {
-				throw new Exception("La mesa no está ocupada.");
-			}
 
 			$atencion = self::mdlAtencionAbiertaPorMesa($idMesa, $conexion);
+			// Sin atención: solo se "libera" si quedó marcada ocupada por desfase.
 			if (!$atencion) {
+				if ($mesa["estado"] !== "ocupada") {
+					throw new Exception("La mesa no está ocupada.");
+				}
 				$stmtFree = $conexion->prepare("UPDATE mesas SET estado = 'disponible' WHERE id = :id");
 				$stmtFree->bindValue(":id", intval($idMesa), PDO::PARAM_INT);
 				$stmtFree->execute();
 				$conexion->commit();
 				return array("ok" => true, "mensaje" => "Mesa liberada (sin atención activa).");
 			}
+			// Con atención abierta: liberar aunque mesas.estado diga disponible/deshabilitada (huérfanas).
 
 			$stmtVen = $conexion->prepare(
 				"SELECT COUNT(*) AS total FROM ventas
@@ -647,12 +666,39 @@ class ModeloMesas
 	{
 		$actual = self::mdlMostrarMesas("id", $datos["id"]);
 		if (!$actual) {
-			return "error";
+			return array("ok" => false, "mensaje" => "La mesa no existe.");
 		}
 
 		$estado = $datos["estado"];
-		// No forzar a disponible una mesa ocupada desde el admin (la libera la atención).
-		if ($actual["estado"] === "ocupada" && $estado === "disponible") {
+		$idMesa = intval($datos["id"]);
+		$atencion = self::mdlAtencionAbiertaPorMesa($idMesa);
+
+		// Atención abierta: el estado lo gestiona Liberar, no el select del admin.
+		// (Evita el atajo ocupada → deshabilitada → disponible dejando la atención abierta.)
+		if ($atencion) {
+			if ($estado === "disponible" || $estado === "deshabilitada") {
+				$stmtPend = Conexion::conectar()->prepare(
+					"SELECT COUNT(*) AS total FROM ventas
+					 WHERE id_atencion_mesa = :id AND estado = 1 AND estado_pago = 'PENDIENTE'"
+				);
+				$stmtPend->bindValue(":id", intval($atencion["id"]), PDO::PARAM_INT);
+				$stmtPend->execute();
+				$pend = intval(($stmtPend->fetch(PDO::FETCH_ASSOC)["total"] ?? 0));
+				if ($pend > 0) {
+					return array(
+						"ok" => false,
+						"mensaje" => "Hay una atención abierta con saldos pendientes. Cobre primero y luego use Liberar; no cambie el estado aquí."
+					);
+				}
+				return array(
+					"ok" => false,
+					"mensaje" => "Hay una atención abierta. Use Liberar en Crear venta (o el panel de la mesa). No cambie el estado aquí."
+				);
+			}
+			// Permitir corregir desfase: forzar "ocupada" si sigue la atención abierta.
+			$estado = "ocupada";
+		} elseif ($actual["estado"] === "ocupada" && $estado === "disponible") {
+			// Sin atención pero marcada ocupada: no forzar disponible desde admin.
 			$estado = "ocupada";
 		}
 
@@ -674,8 +720,11 @@ class ModeloMesas
 		$stmt->bindValue(":descripcion", $descripcion, $descripcion === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
 		$stmt->bindValue(":capacidad", intval($datos["capacidad"]), PDO::PARAM_INT);
 		$stmt->bindValue(":estado", $estado, PDO::PARAM_STR);
-		$stmt->bindValue(":id", intval($datos["id"]), PDO::PARAM_INT);
-		return $stmt->execute() ? "ok" : "error";
+		$stmt->bindValue(":id", $idMesa, PDO::PARAM_INT);
+		if (!$stmt->execute()) {
+			return array("ok" => false, "mensaje" => "No se pudo actualizar la mesa.");
+		}
+		return array("ok" => true, "mensaje" => "Los cambios se guardaron.");
 	}
 
 	static public function mdlEliminar($id)

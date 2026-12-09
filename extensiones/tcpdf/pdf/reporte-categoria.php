@@ -21,8 +21,8 @@ class reporteProductoPorCategoria extends FPDF
 {
     public $idCategoria;
     public $idUsuario;
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet ";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
     private $respuestaUsuario;
     private $respuestaCategoria;
     private $DateAndTime;
@@ -35,7 +35,7 @@ class reporteProductoPorCategoria extends FPDF
         $this->SetTitle(utf8_decode("Reporte De Producto Según Categoría"));
         $this->SetFont('helvetica', 'B', 11);
         $this->Cell(0, 5, utf8_decode('Reporte De Producto Según Categoría'), 0, 1, 'C');
-        $this->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($this, 90, 25, 30, 20);
         $this->Ln(10);
         $this->SetX(140);
         $this->SetY(30);

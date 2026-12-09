@@ -19,8 +19,8 @@ class PdfGanancias extends FPDF
     
     public $month = null;
     public $year = null;
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     // Sobrescribimos el método Header para añadir el encabezado
     function Header()
@@ -28,7 +28,7 @@ class PdfGanancias extends FPDF
         list($this->nombreTienda, $this->direccionTienda) = empresaPdfTextos($this->nombreTienda, $this->direccionTienda);
         $this->SetFont('helvetica', 'B', 12);
         $this->Cell(0, 5, 'REPORTE DE  GANANCIAS POR MES', 0, 1, 'C');
-        $this->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($this, 90, 25, 30, 20);
 
         $this->Ln(5); // Espacio después de la imagen
         $this->SetX(140); // Ajusta este valor según sea necesario ancho

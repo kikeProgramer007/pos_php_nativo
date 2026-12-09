@@ -23,8 +23,8 @@ class reporteTopVentasMeseros
     public $idUsuario;
     public $idMesero;
     public $idCategoria;
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet ";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     public function generarPdfVentasTopMeseros()
     {
@@ -94,6 +94,10 @@ class reporteTopVentasMeseros
         $DateAndTime = date('d-m-Y h:i:s a', time());
 
         $pdf->SetFont('helvetica', '', 9);
+        $logoEmp = empresaPdfLogo();
+        $htmlLogo = $logoEmp !== ""
+            ? '<img src="' . htmlspecialchars($logoEmp, ENT_QUOTES, 'UTF-8') . '" width="80" />'
+            : '';
         $htmlHeader = '<table cellpadding="4" cellspacing="0" border="0" width="100%" style="font-size:9px; font-family:helvetica;">'
             . '<tr>'
             . '<td width="35%" style="vertical-align:top; font-size:9px;">'
@@ -102,7 +106,7 @@ class reporteTopVentasMeseros
             . '<strong>Usuario:</strong> <span style="font-weight:normal;">' . htmlspecialchars($respuestaUsuario["nombre"]) . '</span><br/>'
             . '</td>'
             . '<td width="30%" align="center" style="vertical-align:middle;">'
-            . '<img src="' . htmlspecialchars(empresaPdfLogo(), ENT_QUOTES, 'UTF-8') . '" width="80" />'
+            . $htmlLogo
             . '</td>'
             . '<td width="35%" style="vertical-align:top; font-size:9px; white-space:normal; word-wrap:break-word;">'
             . '<strong>Mesero:</strong> <span style="font-weight:normal;">' . htmlspecialchars($meseroTexto) . '</span><br/>'

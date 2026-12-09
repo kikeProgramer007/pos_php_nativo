@@ -22,8 +22,8 @@ class PdfGananciasYear
 
         $yearini = $this->yearini;
         $yearfin = $this->yearfin;
-        $nombreTienda = "Pollos 360 "; //$this->configuracion->select('valor')->where('nombre','tienda_nombre')->get()->getRow()->valor;
-        $direccionTienda = "Ave.Miguel Servet"; // $this->configuracion->select('valor')->where('nombre','tienda_direccion')->get()->getRow()->valor;
+        $nombreTienda = "";
+        $direccionTienda = "";
         list($nombreTienda, $direccionTienda) = empresaPdfTextos($nombreTienda, $direccionTienda);
 
         $DateAndTime = date('d-m-Y h:i:s a', time());
@@ -35,7 +35,7 @@ class PdfGananciasYear
         $pdf->SetFont('Arial', 'B', 15);
         // $pdf->image(base_url().'/images/logotipo.png',185,10,18,16,'PNG');
         $pdf->Cell(195, 5, utf8_decode("Reporte De Ganancias Por Año"), 0, 1, 'C');
-        $pdf->Image(empresaPdfLogo(), 100, 25, 30, 20);
+        empresaPdfDibujarLogo($pdf, 100, 25, 30, 20);
 
 
         $pdf->Ln(10); // Espacio después de la imagen

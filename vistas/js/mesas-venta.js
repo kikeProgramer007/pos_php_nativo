@@ -265,9 +265,17 @@ SELECTOR DE MESAS EN VENDER
 			$("#lblLiberarMesaSelector").text("Liberar " + ocupada.nombre);
 			$btnVer.attr("data-id-mesa", ocupada.id).attr("data-nombre-mesa", ocupada.nombre).show();
 			$btnLib.attr("data-id-mesa", ocupada.id).attr("data-nombre-mesa", ocupada.nombre).show();
+			// Solo Liberar parpadea (Ver queda normal)
+			$btnLib.removeClass("mesa-accion-resaltar");
+			void $btnLib[0].offsetWidth;
+			$btnLib.addClass("mesa-accion-resaltar");
 		} else {
 			$btnVer.hide().removeAttr("data-id-mesa").removeAttr("data-nombre-mesa");
-			$btnLib.hide().removeAttr("data-id-mesa").removeAttr("data-nombre-mesa");
+			$btnLib
+				.hide()
+				.removeClass("mesa-accion-resaltar")
+				.removeAttr("data-id-mesa")
+				.removeAttr("data-nombre-mesa");
 			$("#lblVerMesaSelector").text("Ver mesa");
 			$("#lblLiberarMesaSelector").text("Liberar mesa");
 		}
@@ -477,103 +485,14 @@ SELECTOR DE MESAS EN VENDER
 		if (!ocupada) {
 			return;
 		}
-		var idMesa = ocupada.id;
-		var nombre = ocupada.nombre || "mesa";
-		idMesaVerActual = idMesa;
-		var datos = new FormData();
-		datos.append("detalleAtencionMesa", idMesa);
-
-		$.ajax({
-			url: "ajax/mesas.ajax.php",
-			method: "POST",
-			data: datos,
-			cache: false,
-			contentType: false,
-			processData: false,
-			dataType: "json",
-			success: function (resp) {
-				if (!resp || !resp.ok) {
-					swal({
-						type: "error",
-						title: "Error",
-						text: (resp && resp.mensaje) || "No se pudo cargar la atención."
-					});
-					return;
-				}
-
-				detalleAtencionCache = resp;
-				ventasAtencionCache = resp.ventas || [];
-
-				var capacidad = (resp.mesa && resp.mesa.capacidad) || ocupada.capacidad || "—";
-				var personasTxt = capacidad + (Number(capacidad) === 1 ? " persona" : " personas");
-				var inicio =
-					resp.atencion && resp.atencion.fecha_apertura
-						? formatearFechaAtencion(resp.atencion.fecha_apertura)
-						: "—";
-
-				$("#tituloVerAtencionMesaVenta").text(resp.nombre_mesa || nombre);
-				$("#metaVerAtencionMesaVenta").text(
-					personasTxt +
-						"  ·  Mesero: " +
-						(resp.mesero || "s/n") +
-						"  ·  Inicio: " +
-						inicio
-				);
-				$("#verMesaTotalConsumido").text(formatoBs(resp.total_consumido));
-				$("#verMesaTotalPagado").text(formatoBs(resp.total_pagado));
-				$("#verMesaTotalPendiente").text(formatoBs(resp.total_pendiente));
-				$("#tituloPedidosVerMesa").text(
-					"Pedidos de la atención (" + (resp.cantidad_pedidos || ventasAtencionCache.length) + ")"
-				);
-				// No permitir liberar si hay venta(s) por cobrar
-				if (resp.tiene_deuda) {
-					$("#btnLiberarDesdeVerMesa").hide();
-				} else {
-					$("#btnLiberarDesdeVerMesa").show();
-				}
-
-				var $tabs = $("#listaTicketsVerMesa");
-				$tabs.empty();
-				liberarTicketBlobUrl();
-
-				if (!ventasAtencionCache.length) {
-					renderPedidoDetalle(null);
-					$tabs.html('<span class="text-muted">No hay tickets para mostrar.</span>');
-					$("#modalVerAtencionMesaVenta").modal("show");
-					return;
-				}
-
-				if (ventasAtencionCache.length > 1) {
-					ventasAtencionCache.forEach(function (v) {
-						var ticket = String(v.codigo || "").replace(/^0+/, "") || v.codigo;
-						var estado = String(v.estado_pago || "").toUpperCase();
-						var $btn = $('<button type="button" class="btn btn-default btn-sm"></button>');
-						$btn.attr("data-id-venta", v.id);
-						$btn.text(
-							"Ticket #" + ticket + " · " + (estado === "PENDIENTE" ? "Pendiente" : "Pagada")
-						);
-						$btn.on("click", function () {
-							seleccionarVentaVerMesa(v.id);
-						});
-						$tabs.append($btn);
-					});
-				}
-
-				var priorizar =
-					ventasAtencionCache.find(function (v) {
-						return String(v.estado_pago || "").toUpperCase() === "PENDIENTE";
-					}) || ventasAtencionCache[ventasAtencionCache.length - 1];
-
-				$("#modalVerAtencionMesaVenta").modal("show");
-				seleccionarVentaVerMesa(priorizar.id);
-			},
-			error: function () {
-				swal({
-					type: "error",
-					title: "Error",
-					text: "No se pudo comunicar con el servidor."
-				});
-			}
+		if (typeof window.abrirVerAtencionMesa === "function") {
+			window.abrirVerAtencionMesa(ocupada.id, ocupada.nombre || "Mesa", ocupada.capacidad);
+			return;
+		}
+		swal({
+			type: "error",
+			title: "Error",
+			text: "No se pudo abrir la atención de la mesa."
 		});
 	}
 
@@ -607,15 +526,37 @@ SELECTOR DE MESAS EN VENDER
 		return estado;
 	}
 
+	/** Si hay atención abierta, la mesa se trata como ocupada aunque diga disponible. */
+	function idAtencionDeMesa(mesa) {
+		if (!mesa) {
+			return 0;
+		}
+		if (mesa.id_atencion_abierta) {
+			return Number(mesa.id_atencion_abierta) || 0;
+		}
+		if (mesa.idAtencion) {
+			return Number(mesa.idAtencion) || 0;
+		}
+		return 0;
+	}
+
+	function estadoEfectivoMesa(mesa) {
+		// Atención abierta manda: aunque diga disponible/deshabilitada, UX = ocupada (Liberar).
+		if (idAtencionDeMesa(mesa) > 0) {
+			return "ocupada";
+		}
+		return String((mesa && mesa.estado) || "").toLowerCase();
+	}
+
 	function mesasFiltradas() {
 		if (filtroActual === "disponibles") {
 			return mesasCache.filter(function (m) {
-				return String(m.estado).toLowerCase() === "disponible";
+				return estadoEfectivoMesa(m) === "disponible";
 			});
 		}
 		if (filtroActual === "ocupadas") {
 			return mesasCache.filter(function (m) {
-				return String(m.estado).toLowerCase() === "ocupada";
+				return estadoEfectivoMesa(m) === "ocupada";
 			});
 		}
 		return mesasCache.slice();
@@ -719,8 +660,9 @@ SELECTOR DE MESAS EN VENDER
 		var seleccionados = idsSeleccionados();
 
 		lista.forEach(function (mesa) {
-			var estado = String(mesa.estado || "").toLowerCase();
-			var idAtencion = mesa.id_atencion_abierta ? Number(mesa.id_atencion_abierta) : 0;
+			var estadoDb = String(mesa.estado || "").toLowerCase();
+			var estado = estadoEfectivoMesa(mesa);
+			var idAtencion = idAtencionDeMesa(mesa);
 			var seleccionable =
 				estado === "disponible" || (estado === "ocupada" && idAtencion > 0 && !modoMultiple);
 			var $card = $('<div class="mesa-card-selector"></div>');
@@ -729,6 +671,7 @@ SELECTOR DE MESAS EN VENDER
 			$card.attr("data-nombre", mesa.nombre);
 			$card.attr("data-capacidad", mesa.capacidad);
 			$card.attr("data-estado", estado);
+			$card.attr("data-estado-db", estadoDb);
 			$card.attr("data-id-atencion", idAtencion || "");
 			$card.attr("data-personas-atencion", mesa.personas_atencion || "");
 			if (!seleccionable) {
@@ -804,7 +747,7 @@ SELECTOR DE MESAS EN VENDER
 		intentarCerrarSiCompleto();
 	}
 
-	/** Aviso al tocar mesa ocupada: solo informar. Liberar/Ver siguen en el offcanvas. */
+	/** Aviso al tocar mesa ocupada: Cerrar + Ver mesa. Liberar sigue en el panel. */
 	function avisarMesaOcupada(mesaObj) {
 		var nombre = mesaObj.nombre || "Mesa";
 		// Marca la ocupada para que aparezcan Ver / Liberar en el toolbar (no cierra el offcanvas)
@@ -820,9 +763,16 @@ SELECTOR DE MESAS EN VENDER
 			type: "info",
 			title: nombre + " está ocupada",
 			text: "Seleccione otra mesa disponible. Si desea liberarla, use el botón Liberar del panel.",
+			showCancelButton: true,
 			confirmButtonColor: "#3c8dbc",
-			confirmButtonText: "Cerrar",
+			cancelButtonColor: "#6c757d",
+			confirmButtonText: '<i class="fa fa-eye"></i> Ver ' + nombre,
+			cancelButtonText: "Cerrar",
 			allowOutsideClick: true
+		}).then(function (result) {
+			if (result && result.value) {
+				verAtencionDesdeSelector();
+			}
 		});
 	}
 
@@ -853,8 +803,8 @@ SELECTOR DE MESAS EN VENDER
 			pedidoAdicional: false
 		};
 
-		// Mesa ocupada: offcanvas abierto, aviso simple; Liberar desde el botón del panel
-		if (!modoMultiple && estado === "ocupada" && idAtencion > 0) {
+		// Atención abierta (= ocupada efectiva): aviso + Liberar en el panel; no confirma venta
+		if (!modoMultiple && idAtencion > 0) {
 			avisarMesaOcupada(mesaObj);
 			return;
 		}
@@ -1126,45 +1076,12 @@ SELECTOR DE MESAS EN VENDER
 		liberarMesaDesdeSelector();
 	});
 
-	$("#modalVerAtencionMesaVenta").on("hidden.bs.modal", function () {
-		liberarTicketBlobUrl();
-		ventasAtencionCache = [];
-		detalleAtencionCache = null;
-		idMesaVerActual = null;
-	});
-
-	$("#btnLiberarDesdeVerMesa").on("click", function () {
-		var idMesa = idMesaVerActual;
-		if (!idMesa) {
-			return;
-		}
-		var encontrada = null;
-		mesasCache.forEach(function (m) {
-			if (String(m.id) === String(idMesa)) {
-				encontrada = m;
-			}
-		});
-		if (encontrada) {
-			mesasTemporales = [
-				{
-					id: encontrada.id,
-					nombre: encontrada.nombre,
-					capacidad: Number(encontrada.capacidad) || 1,
-					idAtencion: encontrada.id_atencion_abierta
-						? Number(encontrada.id_atencion_abierta)
-						: null,
-					pedidoAdicional: true
-				}
-			];
-			mesaMarcada = true;
-			actualizarAccionesMesaOcupada();
-			renderMesas();
-		}
-		$("#modalVerAtencionMesaVenta").one("hidden.bs.modal", function () {
-			liberarMesaDesdeSelector();
-		});
-		$("#modalVerAtencionMesaVenta").modal("hide");
-	});
+	if (window.MesaVerAtencion) {
+		window.MesaVerAtencion.onLiberada = function () {
+			limpiarSeleccionMesa();
+			cargarMesasSelector();
+		};
+	}
 
 	$("#btnConfirmarSelectorMesa").on("click", function () {
 		confirmarSeleccion(false);

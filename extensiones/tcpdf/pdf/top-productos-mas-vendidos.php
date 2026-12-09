@@ -26,14 +26,9 @@ class reporteTopProductosMasVendidos
     public $idCategoria;
     public $idMesero;
     public $idProductos = array();
-<<<<<<< Updated upstream
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet ";
-=======
     public $formaAtencion = "0";
-    private $nombreTienda = "El Gato Rico";
-    private $direccionTienda = "Heroes Del Chaco 9,Cotoca";
->>>>>>> Stashed changes
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     private function textoProductos()
     {
@@ -120,6 +115,10 @@ class reporteTopProductosMasVendidos
         $pdf->SetAutoPageBreak(true, 6);
         $pdf->SetTitle('Reporte de productos vendidos');
         $pdf->AddPage();
+
+        $pageW = $pdf->getPageWidth();
+        $margenDer = $pdf->rMargin;
+        empresaPdfDibujarLogo($pdf, $pageW - $margenDer - 26, 5, 26, 16);
 
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->Cell(0, 5, 'Reporte de productos vendidos', 0, 1, 'C');

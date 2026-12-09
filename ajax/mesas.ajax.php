@@ -23,7 +23,7 @@ if (isset($_POST["listarMesasSelector"])) {
 
 if (isset($_POST["detalleAtencionMesa"])) {
 	$puedeVer =
-		Permisos::tiene("mesas.ver") ||
+		Permisos::tiene("mesas.ver_atencion") ||
 		Permisos::tiene("mesas.editar") ||
 		ControladorMesas::puedeOperarMesaEnVenta();
 	if (!$puedeVer) {
@@ -64,6 +64,11 @@ if (isset($_POST["idMesa"])) {
 		return;
 	}
 	$mesa = ControladorMesas::ctrMostrarMesas("id", intval($_POST["idMesa"]));
+	if ($mesa) {
+		$atencion = ModeloMesas::mdlAtencionAbiertaPorMesa(intval($mesa["id"]));
+		$mesa["id_atencion_abierta"] = $atencion ? intval($atencion["id"]) : null;
+		$mesa["tiene_atencion_abierta"] = $atencion ? true : false;
+	}
 	echo json_encode($mesa ?: null);
 	return;
 }

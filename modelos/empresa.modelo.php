@@ -4,11 +4,18 @@ require_once __DIR__ . "/conexion.php";
 
 class ModeloEmpresa
 {
-	static public function mdlNombre($defecto = "El Gato Rico")
+	static public function mdlNombre($defecto = "")
 	{
 		$fila = self::mdlActual();
 		$nombre = $fila ? trim((string) ($fila["nombre"] ?? "")) : "";
-		return $nombre !== "" ? $nombre : $defecto;
+		return $nombre !== "" ? $nombre : (string) $defecto;
+	}
+
+	static public function mdlDireccion($defecto = "")
+	{
+		$fila = self::mdlActual();
+		$direccion = $fila ? trim((string) ($fila["direccion"] ?? "")) : "";
+		return $direccion !== "" ? $direccion : (string) $defecto;
 	}
 
 	static public function mdlActual()

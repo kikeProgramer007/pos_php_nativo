@@ -161,18 +161,14 @@ class imprimirFacturaComanda
         $fechaSolo = date('d-m-Y', strtotime($respuestaVenta["fecha"]));
         $horaSolo = date('H:i a ', strtotime($respuestaVenta["fecha"]));
         $htmlMesa = $this->htmlMesaCabecera($respuestaVenta);
+        $nombreEmpresa = htmlspecialchars(ModeloEmpresa::mdlNombre(), ENT_QUOTES, "UTF-8");
 
         return '<table border="0">
             <tbody>
             <tr>
                 <td style="text-align:center;">
-<<<<<<< Updated upstream
-                    <span style="font-size: 16px;">Pollos 360 </span><br>
-                    <span style="font-size: 25px;"><strong>N° PEDIDO:' . ltrim($respuestaVenta["codigo"], '0') . '</strong></span><br>
-=======
-                    <span style="font-size: 16px;">EL GATO RICO</span><br>
+                    <span style="font-size: 16px;">' . $nombreEmpresa . '</span><br>
                     <span style="font-size: 25px;"><strong>N° PEDIDO:' . ltrim($respuestaVenta["codigo"], '0') . '</strong></span>' . $htmlMesa . '<br>
->>>>>>> Stashed changes
                     <span style="font-size: 8px;">Fecha: ' . $fechaSolo . ' &nbsp;&nbsp; Hora: ' . $horaSolo . '</span>
                 </td>
             </tr>

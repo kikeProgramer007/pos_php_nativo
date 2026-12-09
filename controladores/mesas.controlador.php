@@ -136,8 +136,9 @@ class ControladorMesas
 			return;
 		}
 
-		// Desde admin solo Disponible o Deshabilitada; Ocupada la gestiona la atención.
-		if ($actual["estado"] !== "ocupada" && $estado === "ocupada") {
+		// Desde admin no se inventa "ocupada" sin atención; si hay atención abierta, mdlEditar la fuerza.
+		$atencionAbierta = ModeloMesas::mdlAtencionAbiertaPorMesa($id);
+		if (!$atencionAbierta && $actual["estado"] !== "ocupada" && $estado === "ocupada") {
 			$estado = "disponible";
 		}
 
@@ -149,14 +150,16 @@ class ControladorMesas
 			"estado" => $estado
 		));
 
-		if ($respuesta === "ok") {
+		if (!empty($respuesta["ok"])) {
+			$msgOk = isset($respuesta["mensaje"]) ? addslashes($respuesta["mensaje"]) : "Los cambios se guardaron.";
 			echo '<script>
-				swal({type:"success",title:"Mesa actualizada",text:"Los cambios se guardaron."})
+				swal({type:"success",title:"Mesa actualizada",text:"' . $msgOk . '"})
 				.then(function(){ window.location="mesas"; });
 			</script>';
 		} else {
+			$msg = isset($respuesta["mensaje"]) ? addslashes($respuesta["mensaje"]) : "No se pudo actualizar la mesa.";
 			echo '<script>
-				swal({type:"error",title:"Error",text:"No se pudo actualizar la mesa."})
+				swal({type:"error",title:"No se pudo actualizar",text:"' . $msg . '"})
 				.then(function(){ window.location="mesas"; });
 			</script>';
 		}
@@ -243,10 +246,13 @@ class ControladorMesas
 		echo json_encode($res);
 	}
 
-	/** Liberación desde selector / Ver mesa. No libera si hay deuda pendiente. */
+	/** Liberación desde selector / Ver mesa / admin Mesas. No libera si hay deuda pendiente. */
 	static public function ctrLiberarMesaDesdeSelectorAjax()
 	{
-		if (!self::puedeOperarMesaEnVenta()) {
+		$puede =
+			self::puedeOperarMesaEnVenta() ||
+			Permisos::tiene("mesas.editar");
+		if (!$puede) {
 			echo json_encode(array("ok" => false, "mensaje" => "No autorizado o Gestión de mesas desactivada."));
 			return;
 		}
@@ -288,11 +294,13 @@ class ControladorMesas
 
 	static public function ctrMesasDisponiblesAjax()
 	{
-		$todas = ModeloMesas::mdlMostrarMesas();
+		$todas = ModeloMesas::mdlListarParaSelector();
 		$disponibles = array();
 		if (is_array($todas)) {
 			foreach ($todas as $m) {
-				if (($m["estado"] ?? "") === "disponible") {
+				$idAtencion = intval($m["id_atencion_abierta"] ?? 0);
+				// Solo realmente libres: estado disponible y sin atención abierta.
+				if (($m["estado"] ?? "") === "disponible" && $idAtencion <= 0) {
 					$nombre = !empty($m["numero"])
 						? ModeloMesas::mdlNombreDesdeNumero($m["numero"])
 						: ($m["nombre"] ?? "");

@@ -17,8 +17,8 @@ class reporteGastos
     public $idUsuarioFiltro;
     public $idUsuario;
 
-    private $nombreTienda = "Pollos 360 ";
-    private $direccionTienda = "Ave.Miguel Servet ";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     private function etiquetaFormaPago($valor)
     {
@@ -93,7 +93,7 @@ class reporteGastos
 
         $pdf->SetFont('helvetica', 'B', 12);
         $pdf->Cell(0, 5, 'REPORTE DE GASTOS ENTRE FECHAS', 0, 1, 'C');
-        $pdf->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($pdf, 90, 25, 30, 20);
         $pdf->Ln(10);
 
         $pdf->SetFont('helvetica', 'B', 9);

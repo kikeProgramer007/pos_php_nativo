@@ -271,10 +271,14 @@ INSERT INTO permisos (modulo, codigo, nombre, descripcion, orden, estado)
 SELECT 'Mesas', 'mesas.eliminar', 'Eliminar mesas', 'Quitar mesas sin historial de ocupación', 94, 1
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM permisos WHERE codigo = 'mesas.eliminar');
 
+INSERT INTO permisos (modulo, codigo, nombre, descripcion, orden, estado)
+SELECT 'Mesas', 'mesas.ver_atencion', 'Ver atención en mesa', 'Ver pedidos, tickets y liberar atención de mesas ocupadas', 95, 1
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM permisos WHERE codigo = 'mesas.ver_atencion');
+
 INSERT INTO perfil_permisos (id_perfil, id_permiso)
 SELECT p.id, perm.id
 FROM perfiles p
-INNER JOIN permisos perm ON perm.codigo IN ('mesas.ver', 'mesas.crear', 'mesas.editar', 'mesas.eliminar')
+INNER JOIN permisos perm ON perm.codigo IN ('mesas.ver', 'mesas.crear', 'mesas.editar', 'mesas.eliminar', 'mesas.ver_atencion')
 WHERE LOWER(p.nombre) IN ('administrador', 'soporte')
   AND NOT EXISTS (
     SELECT 1 FROM perfil_permisos pp
@@ -285,7 +289,7 @@ INSERT INTO perfil_permisos (id_perfil, id_permiso)
 SELECT DISTINCT pp.id_perfil, perm.id
 FROM perfil_permisos pp
 INNER JOIN permisos origen ON origen.id = pp.id_permiso AND origen.codigo = 'empresa.ver'
-INNER JOIN permisos perm ON perm.codigo IN ('mesas.ver', 'mesas.crear', 'mesas.editar', 'mesas.eliminar')
+INNER JOIN permisos perm ON perm.codigo IN ('mesas.ver', 'mesas.crear', 'mesas.editar', 'mesas.eliminar', 'mesas.ver_atencion')
 WHERE NOT EXISTS (
   SELECT 1 FROM perfil_permisos ya
   WHERE ya.id_perfil = pp.id_perfil AND ya.id_permiso = perm.id
