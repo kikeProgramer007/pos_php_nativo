@@ -2892,13 +2892,8 @@ $cobrarDespuesActiva = ModeloEmpresa::mdlFuncionActiva("venta.cobrar_despues");
                   <div class="pago-actions">
                   <?php if ($modoEdicionCuenta && $cobrarDespuesActiva): ?>
                   <button type="button" id="actualizarCuentaBtn" class="btn-actualizar" style="margin-right:0;">Actualizar cuenta</button>
-<<<<<<< Updated upstream
-                  <?php else: ?>
-                 <!--  <button type="button" id="cuentaPendienteBtn" class="btn-pagar-despues">Cobrar Despues</button> -->
-=======
                   <?php elseif (!$modoEdicionCuenta && $cobrarDespuesActiva): ?>
                   <button type="button" id="cuentaPendienteBtn" class="btn-pagar-despues">Cobrar Despues</button>
->>>>>>> Stashed changes
                   <?php endif; ?>
                   <button type="button" id="guardarVentaBtn" class="btn-pagar-ahora" <?php echo $modoEdicionCuenta ? 'style="display:none;"' : ''; ?>>Cobrar Ahora</button>
                   </div>
