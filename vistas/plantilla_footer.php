@@ -18,6 +18,7 @@ if (!function_exists("assetUrl")) {
 <script src="<?php echo assetUrl('vistas/js/reportes.js'); ?>"></script>
 <script src="<?php echo assetUrl('vistas/js/proveedor.js'); ?>"></script>
 <script src="<?php echo assetUrl('vistas/js/ventas.js'); ?>"></script>
+<script src="<?php echo assetUrl('vistas/js/mesa-ver-atencion.js'); ?>"></script>
 <script src="<?php echo assetUrl('vistas/js/mesas-venta.js'); ?>"></script>
 <script src="<?php echo assetUrl('vistas/js/promociones.js'); ?>"></script>
 <script src="<?php echo assetUrl('vistas/js/gastos.js'); ?>"></script>

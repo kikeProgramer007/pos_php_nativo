@@ -5,7 +5,7 @@
  * sin que el usuario limpie caché (Ctrl+F5).
  */
 if (!defined("APP_ASSET_VERSION")) {
-	define("APP_ASSET_VERSION", "2026.11.03.1");
+	define("APP_ASSET_VERSION", "2026.12.10.6");
 }
 
 if (!function_exists("assetUrl")) {

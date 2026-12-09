@@ -1,5 +1,6 @@
 <?php
 
+require_once __DIR__ . "/../../../modelos/empresa.modelo.php";
 require_once "../../../controladores/ventas.controlador.php";
 require_once "../../../modelos/ventas.modelo.php";
 require_once "../../../controladores/arqueo.controlador.php";
@@ -142,17 +143,19 @@ class imprimirFactura
         $pdf->AddPage();
         $pdf->SetFont('helvetica', '', 8);
 
+        $nombreEmpresa = htmlspecialchars(ModeloEmpresa::mdlNombre(), ENT_QUOTES, "UTF-8");
+
         // PRIMERO: Factura
         $html = '<table border="0">
             <tbody>
             <tr>
                 <td style="text-align:center;">
-                    <span style="font-size: 10px;">EL GATO RICO</span><br>
+                    <span style="font-size: 10px;">' . $nombreEmpresa . '</span><br>
                     <span style="font-size: 14px;"><strong>ARQUEO DE CAJA</strong></span><br>
                     <span style="font-size: 8px;">Fecha: ' . $fechaSolo . ' &nbsp;&nbsp; Hora: ' . $horaSolo . '</span>
                 </td>
             </tr>
-            <tbody>
+            </tbody>
         </table>
         <br><br>
      ';

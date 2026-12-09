@@ -27,8 +27,8 @@ class reporteCompra
     public $idCategoria;
     public $tipoPago = 0;
     public $descontarCaja = 0;
-    private $nombreTienda = "El Gato Rico ";
-    private $direccionTienda = "Heroes Del Chaco 9,Cotoca";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     /** Anchos fijos: título, cabecera y filas usan el mismo total. */
     private function anchosColumnas()
@@ -125,7 +125,7 @@ class reporteCompra
 
         $pdf->SetFont('helvetica', 'B', 12);
         $pdf->Cell(0, 5, 'REPORTES DE COMPRAS ENTRE FECHA', 0, 1, 'C');
-        $pdf->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($pdf, 90, 25, 30, 20);
         $pdf->Ln(10);
 
         $pdf->SetFont('helvetica', 'B', 9);

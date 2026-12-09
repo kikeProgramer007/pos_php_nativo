@@ -1,4 +1,38 @@
 /*=============================================
+VER ATENCIÓN EN MESA (ocupada)
+=============================================*/
+$(".tablas").on("click", ".btnVerAtencionMesa", function () {
+	var idMesa = $(this).attr("idMesa");
+	var nombre = $(this).attr("nombreMesa") || "Mesa";
+	var capacidad = $(this).attr("capacidadMesa") || "";
+	if (typeof window.abrirVerAtencionMesa === "function") {
+		window.abrirVerAtencionMesa(idMesa, nombre, capacidad);
+	} else {
+		swal({
+			type: "error",
+			title: "Error",
+			text: "No se pudo abrir la atención de la mesa."
+		});
+	}
+});
+
+$(function () {
+	// Solo en módulo Mesas: recargar listado. En crear-venta NO (pierde el ticket).
+	if (!window.MesaVerAtencion) {
+		return;
+	}
+	var enModuloMesas =
+		/[?&]ruta=mesas(?:&|$)/.test(window.location.search) ||
+		/\/mesas\/?$/.test(window.location.pathname);
+	if (!enModuloMesas) {
+		return;
+	}
+	window.MesaVerAtencion.onLiberada = function () {
+		window.location.reload();
+	};
+});
+
+/*=============================================
 EDITAR MESA
 =============================================*/
 $(".tablas").on("click", ".btnEditarMesa", function () {
@@ -24,12 +58,24 @@ $(".tablas").on("click", ".btnEditarMesa", function () {
 			$("#editarCapacidadMesa").val(respuesta["capacidad"]);
 			$("#editarEstadoMesa").val(respuesta["estado"]);
 
-			if (respuesta["estado"] === "ocupada") {
+			var tieneAtencion =
+				respuesta["tiene_atencion_abierta"] === true ||
+				respuesta["tiene_atencion_abierta"] === 1 ||
+				respuesta["tiene_atencion_abierta"] === "1" ||
+				(respuesta["id_atencion_abierta"] && Number(respuesta["id_atencion_abierta"]) > 0);
+
+			$("#editarEstadoMesa option[value='disponible']").prop("disabled", false);
+			$("#editarEstadoMesa option[value='deshabilitada']").prop("disabled", false);
+			$("#editarEstadoMesa option[value='ocupada']").prop("disabled", true);
+
+			if (tieneAtencion || respuesta["estado"] === "ocupada") {
+				// Con atención abierta no se puede "liberar" cambiando el select.
 				$("#editarEstadoMesa option[value='disponible']").prop("disabled", true);
+				$("#editarEstadoMesa option[value='deshabilitada']").prop("disabled", true);
 				$("#editarEstadoMesa option[value='ocupada']").prop("disabled", false);
-			} else {
-				$("#editarEstadoMesa option[value='disponible']").prop("disabled", false);
-				$("#editarEstadoMesa option[value='ocupada']").prop("disabled", true);
+				if (tieneAtencion && respuesta["estado"] !== "ocupada") {
+					$("#editarEstadoMesa").val("ocupada");
+				}
 			}
 		}
 	});

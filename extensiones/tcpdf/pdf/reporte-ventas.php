@@ -39,8 +39,8 @@ class reporteVenta extends TCPDF
     public $formaAtencion = "0";
     public $idsMesas = array();
     private $gestionMesas = false;
-    private $nombreTienda = "El Gato Rico ";
-    private $direccionTienda = "Heroes Del Chaco 9,Cotoca";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
     private $respuestaUsuario;
     private $respuestaMesero;
     private $respuestaCategoria;
@@ -154,12 +154,12 @@ class reporteVenta extends TCPDF
         $margenDer = $this->rMargin;
         $usable = $pageW - $margenIzq - $margenDer;
 
-        // Logo arriba a la derecha
+        // Logo arriba a la derecha (tabla empresa)
         $logoW = 26;
         $logoH = 16;
         $logoX = $pageW - $margenDer - $logoW;
         $logoY = 5;
-        $this->Image(empresaPdfLogo(), $logoX, $logoY, $logoW, $logoH);
+        empresaPdfDibujarLogo($this, $logoX, $logoY, $logoW, $logoH);
 
         // Título centrado dejando hueco al logo
         $this->SetXY($margenIzq, 7);

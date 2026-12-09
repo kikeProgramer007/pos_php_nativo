@@ -9,7 +9,7 @@ if (!$gestionMesasActiva) {
   echo '<script>window.location = "no-autorizado";</script>';
   return;
 }
-$mesas = ControladorMesas::ctrMostrarMesas();
+$mesas = ModeloMesas::mdlListarParaSelector();
 ?>
 
 <div class="content-wrapper text-uppercase">
@@ -41,7 +41,7 @@ $mesas = ControladorMesas::ctrMostrarMesas();
               <th>Descripción</th>
               <th>Capacidad</th>
               <th>Estado</th>
-              <th style="width:220px;">Acciones</th>
+              <th style="width:280px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -57,9 +57,25 @@ $mesas = ControladorMesas::ctrMostrarMesas();
                 echo '<td>' . htmlspecialchars($nombreMesa, ENT_QUOTES, "UTF-8") . '</td>';
                 echo '<td>' . htmlspecialchars($mesa["descripcion"] ?? "", ENT_QUOTES, "UTF-8") . '</td>';
                 echo '<td><i class="fa fa-user"></i> ' . intval($mesa["capacidad"]) . '</td>';
-                echo '<td>' . ControladorMesas::etiquetaEstado($mesa["estado"]) . '</td>';
+                $estadoMesa = strtolower((string) ($mesa["estado"] ?? ""));
+                $idAtencionAbierta = intval($mesa["id_atencion_abierta"] ?? 0);
+                $ocupadaEfectiva = ($estadoMesa === "ocupada" || $idAtencionAbierta > 0);
+                $etiquetaEstado = $ocupadaEfectiva && $estadoMesa !== "ocupada"
+                  ? ControladorMesas::etiquetaEstado("ocupada")
+                  : ControladorMesas::etiquetaEstado($mesa["estado"]);
+                echo '<td>' . $etiquetaEstado . '</td>';
                 echo '<td>
                   <div class="btn-group">';
+                if ($ocupadaEfectiva && Permisos::tiene("mesas.ver_atencion")) {
+                  echo '<button type="button" class="btn btn-info btnVerAtencionMesa"
+                    idMesa="' . intval($mesa["id"]) . '"
+                    nombreMesa="' . htmlspecialchars($nombreMesa, ENT_QUOTES, "UTF-8") . '"
+                    capacidadMesa="' . intval($mesa["capacidad"] ?? 0) . '"
+                    title="Ver atención en mesa"
+                    data-toggle="tooltip">
+                    <i class="fa fa-eye"></i> Ver atención
+                  </button> ';
+                }
                 if (Permisos::tiene("mesas.editar")) {
                   echo '<button class="btn btn-warning btnEditarMesa" idMesa="' . intval($mesa["id"]) . '" data-toggle="modal" data-target="#modalEditarMesa"><i class="fa fa-pencil"></i></button>';
                 }
@@ -164,7 +180,7 @@ MODAL EDITAR MESA
                 <option value="ocupada" disabled>Ocupada</option>
                 <option value="deshabilitada">Deshabilitada</option>
               </select>
-              <p class="help-block">Ocupada solo se asigna al atender. Si ya está ocupada, use Liberar atención más adelante; aquí puede deshabilitarla.</p>
+              <p class="help-block">Si la mesa está <strong>ocupada</strong>, no cambie el estado aquí. Use el botón <strong>Ver atención</strong> y luego <strong>Liberar mesa</strong>.</p>
             </div>
           </div>
         </div>
@@ -178,4 +194,8 @@ MODAL EDITAR MESA
   </div>
 </div>
 
-<?php ControladorMesas::ctrEliminarMesa(); ?>
+<?php
+require_once __DIR__ . "/parciales/modal-ver-atencion-mesa.php";
+require_once __DIR__ . "/parciales/modal-cobrar-cuenta.php";
+ControladorMesas::ctrEliminarMesa();
+?>

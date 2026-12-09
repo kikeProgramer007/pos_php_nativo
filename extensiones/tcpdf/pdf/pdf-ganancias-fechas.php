@@ -18,15 +18,15 @@ class PdfGananciasFechas extends FPDF
     public $idUsuario;
     public $fechaInicio = null;
     public $fechaFin = null;
-    private $nombreTienda = "El Gato Rico ";
-    private $direccionTienda = "Heroes Del Chaco 9,Cotoca";
+    private $nombreTienda = "";
+    private $direccionTienda = "";
 
     function Header()
     {
         list($this->nombreTienda, $this->direccionTienda) = empresaPdfTextos($this->nombreTienda, $this->direccionTienda);
         $this->SetFont('helvetica', 'B', 12);
         $this->Cell(0, 5, 'REPORTE DE GANANCIAS ENTRE FECHAS', 0, 1, 'C');
-        $this->Image(empresaPdfLogo(), 90, 25, 30, 20);
+        empresaPdfDibujarLogo($this, 90, 25, 30, 20);
 
         $this->Ln(5);
         $this->SetX(140);

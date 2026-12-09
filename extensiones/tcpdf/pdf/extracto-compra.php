@@ -68,8 +68,8 @@ class imprimirCompra {
         $pdf->AddPage();
 
         // Definir variables de restaurante y dirección
-        $nombreTienda = "El Gato Rico ";
-        $direccionTienda = "Heroes Del Chaco 9,Cotoca";
+        $nombreTienda = "";
+        $direccionTienda = "";
         list($nombreTienda, $direccionTienda) = empresaPdfTextos($nombreTienda, $direccionTienda);
 
         // --- ENCABEZADO TIPO TABLA DE TRES COLUMNAS ---
@@ -106,9 +106,9 @@ class imprimirCompra {
         $pdf->SetFont('helvetica', '', 9);
         $pdf->Cell(42, 5, 'Compra de productos', 0, 1, 'L');
 
-        // COLUMNA CENTRAL (LOGO)
+        // COLUMNA CENTRAL (LOGO desde Empresa)
         $pdf->SetXY(100, $y_inicial);
-        $pdf->Image(empresaPdfLogo(), 100, $y_inicial, 25, 20, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+        empresaPdfDibujarLogo($pdf, 100, $y_inicial, 25, 20);
 
         // COLUMNA DERECHA
         $pdf->SetXY(150, $y_inicial);
