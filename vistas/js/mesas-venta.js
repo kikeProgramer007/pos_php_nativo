@@ -764,10 +764,8 @@ SELECTOR DE MESAS EN VENDER
 		intentarCerrarSiCompleto();
 	}
 
-	/** Aviso al tocar mesa ocupada: Cerrar + Ver mesa. Liberar sigue en el panel. */
+	/** Al tocar mesa ocupada: abre Ver atención directo (sin aviso intermedio). */
 	function avisarMesaOcupada(mesaObj) {
-		var nombre = mesaObj.nombre || "Mesa";
-		// Marca la ocupada para que aparezcan Ver / Liberar en el toolbar (no cierra el offcanvas)
 		mesaObj.pedidoAdicional = false;
 		mesasTemporales = [mesaObj];
 		mesaMarcada = true;
@@ -775,22 +773,7 @@ SELECTOR DE MESAS EN VENDER
 		personasTemporal = null;
 		renderMesas();
 		actualizarAccionesMesaOcupada();
-
-		swal({
-			type: "info",
-			title: nombre + " está ocupada",
-			text: "Seleccione otra mesa disponible. Si desea liberarla, use el botón Liberar del panel.",
-			showCancelButton: true,
-			confirmButtonColor: "#3c8dbc",
-			cancelButtonColor: "#6c757d",
-			confirmButtonText: '<i class="fa fa-eye"></i> Ver ' + nombre,
-			cancelButtonText: "Cerrar",
-			allowOutsideClick: true
-		}).then(function (result) {
-			if (result && result.value) {
-				verAtencionDesdeSelector();
-			}
-		});
+		verAtencionDesdeSelector();
 	}
 
 	function seleccionarCard($card) {
